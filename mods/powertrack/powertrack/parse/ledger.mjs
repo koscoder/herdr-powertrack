@@ -13,23 +13,31 @@ export function parseLedger(text) {
   const worktree = text.match(/Worktree:[ \t]*(.+?)[ \t]*$/m)?.[1] ?? null;
   const branch = text.match(/Branch:[ \t]*`?([^\s,`]+)/)?.[1] ?? null;
 
-  // Collect every status mention with its position, then apply in textual order.
-  const events = [];
-  for (const m of text.matchAll(/Task (\d+): (dispatching|implemented|complete)\b/g)) {
-    events.push({ at: m.index, n: Number(m[1]), state: m[2] });
-  }
-  for (const m of text.matchAll(/Task (\d+) review\b/g)) {
-    events.push({ at: m.index, n: Number(m[1]), state: "review" });
-  }
-  for (const m of text.matchAll(/Task (\d+): fix round (\d+)\//g)) {
-    events.push({ at: m.index, n: Number(m[1]), state: "review", round: Number(m[2]) });
-  }
-  events.sort((a, b) => a.at - b.at);
-
+  // A record about a task opens a line or a sentence: `Task 8: …` (or the older `Task 8 review …`).
+  // A task named inside prose ("(Task 8 review, order h)", "Task 10 waits for …") is not a record.
+  // A record runs to the next record or the end of its line; applied in textual order.
   const tasks = {};
-  for (const e of events) {
-    const prev = tasks[e.n];
-    tasks[e.n] = { state: e.state, fix_round: Math.max(prev?.fix_round ?? 0, e.round ?? 0) };
+  for (const line of text.split("\n")) {
+    const heads = [...line.matchAll(/(?:^[ \t]*(?:[-*][ \t]+)?|[.;][ \t]+)Task (\d+)(?::|[ \t]+(?=review\b))[ \t]*/g)];
+    heads.forEach((m, i) => {
+      const body = line.slice(m.index + m[0].length, heads[i + 1]?.index ?? line.length);
+      const event = taskEvent(body);
+      if (!event) return;
+      const n = Number(m[1]);
+      tasks[n] = { state: event.state, fix_round: Math.max(tasks[n]?.fix_round ?? 0, event.round ?? 0) };
+    });
   }
   return { plan, spec, issue, worktree, branch, tasks };
+}
+
+// The state one record sets, or null for notes (minors, parked findings, rulings).
+function taskEvent(body) {
+  if (/^complete\b/i.test(body)) return { state: "complete" };
+  if (/^(minor|parked|ruling|note)\b/i.test(body)) return null;
+  const round = body.match(/fix round (\d+)\//);
+  if (round) return { state: "review", round: Number(round[1]) };
+  if (/\breview\b/i.test(body)) return { state: "review" };
+  if (/\bimplemented\b|\bDONE(_WITH_CONCERNS)?\b/.test(body)) return { state: "implemented" };
+  if (/\bdispatch(ed|ing)?\b|\bBLOCKED\b|\bNEEDS_CONTEXT\b/i.test(body)) return { state: "dispatching" };
+  return null;
 }
