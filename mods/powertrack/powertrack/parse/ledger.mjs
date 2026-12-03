@@ -18,13 +18,21 @@ export function parseLedger(text) {
   // A record runs to the next record or the end of its line; applied in textual order.
   const tasks = {};
   for (const line of text.split("\n")) {
-    const heads = [...line.matchAll(/(?:^[ \t]*(?:[-*][ \t]+)?|[.;][ \t]+)Task (\d+)(?::|[ \t]+(?=review\b))[ \t]*/g)];
+    const heads = [...line.matchAll(/(?:^[ \t]*(?:[-*][ \t]+)?|[.;][ \t]+)Tasks? (\d+)(?:[ \t]*[-–][ \t]*(\d+))?(?::|[ \t]+(?=review\b))[ \t]*/g)];
     heads.forEach((m, i) => {
-      const body = line.slice(m.index + m[0].length, heads[i + 1]?.index ?? line.length);
+      // A record runs to the end of its first sentence for a range ("Tasks 1-16: complete. Final review …"),
+      // else to the next record or the end of the line.
+      const end = heads[i + 1]?.index ?? line.length;
+      let body = line.slice(m.index + m[0].length, end);
+      if (m[2]) body = body.split(/\.[ \t]/)[0];
       const event = taskEvent(body);
       if (!event) return;
-      const n = Number(m[1]);
-      tasks[n] = { state: event.state, fix_round: Math.max(tasks[n]?.fix_round ?? 0, event.round ?? 0) };
+      const from = Number(m[1]);
+      const to = m[2] ? Number(m[2]) : from;
+      if (to < from || to - from > 200) return;
+      for (let n = from; n <= to; n++) {
+        tasks[n] = { state: event.state, fix_round: Math.max(tasks[n]?.fix_round ?? 0, event.round ?? 0) };
+      }
     });
   }
   return { plan, spec, issue, worktree, branch, tasks };
@@ -37,7 +45,8 @@ function taskEvent(body) {
   const round = body.match(/fix round (\d+)\//);
   if (round) return { state: "review", round: Number(round[1]) };
   if (/\breview\b/i.test(body)) return { state: "review" };
-  if (/\bimplemented\b|\bDONE(_WITH_CONCERNS)?\b/.test(body)) return { state: "implemented" };
-  if (/\bdispatch(ed|ing)?\b|\bBLOCKED\b|\bNEEDS_CONTEXT\b/i.test(body)) return { state: "dispatching" };
+  // The implementer's report is always followed by the task review.
+  if (/\bimplemented\b|\bDONE(_WITH_CONCERNS)?\b/.test(body)) return { state: "review" };
+  if (/\bdispatch(ed|ing)?\b|^running\b|\bBLOCKED\b|\bNEEDS_CONTEXT\b/i.test(body)) return { state: "dispatching" };
   return null;
 }
