@@ -32,7 +32,7 @@ below that), with the theme's `background`, a 1px `border` and 10px rounded corn
     a dash for unknown), its number, its title without a trailing "Implementation Plan" (a link),
     the task counter `3/7`, and a terminal icon. Under it the plan's PRs (`#278 merged`) and duration.
     Under the current plan its tasks: started tasks one per row with their state (`review · round 1`,
-    `in progress`), runs of three or more finished tasks folded (`1–3 done`), runs of pending tasks
+    `in progress`, `blocked` with a dot in `blocked`, also named in line 2 as `task 5 blocked`), runs of three or more finished tasks folded (`1–3 done`), runs of pending tasks
     folded (`6–7`). Plans a spec declares but nobody has written yet follow in `dim` with a ring and
     their title or `Not planned yet`. Last, `Other PRs`: PRs with the issue id in their title that no
     plan claims.
@@ -103,6 +103,9 @@ below that), with the theme's `background`, a 1px `border` and 10px rounded corn
   the focused tab.
 - Hooks must point at the installed copy's `cli.mjs`, never a clone, and must stay silent and exit 0
   even when Node or the file is gone.
+- The ledger is free text an agent writes. A task record opens a line or a sentence: `Task 7: …`, `- Task 7: …`,
+  `Tasks 1-16: complete`, the short form `T7 …`; a task named inside a sentence (`(Task 8 review, …)`) is not a
+  record. `implementer DONE` means review is next; `BLOCKED` and `NEEDS_CONTEXT` mean blocked.
 - The collector never fetches git; docs are compared with `origin/<default>` when it exists.
 - An ended session must not take over the agent now in the same terminal: only a session's newest,
   unended link (under 12 hours) is joined with Herdr's agent.

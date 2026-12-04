@@ -3,7 +3,7 @@
 
 const AGENT_STATUSES = new Set(["working", "blocked", "done", "idle"]);
 const MARKS = { merged: "done", tasks_done: "done", running: "running", pr_open: "running", not_started: "pending", unknown: "unknown" };
-const TASK_LABELS = { complete: "done", review: "review", implemented: "implemented", dispatching: "in progress", pending: "" };
+const TASK_LABELS = { complete: "done", review: "review", implemented: "implemented", dispatching: "in progress", blocked: "blocked", pending: "" };
 
 // The parsed state, or null for missing, empty, unreadable text and any version but 1.
 export function parseState(text) {
@@ -119,7 +119,8 @@ export function summaryLine(work) {
   const plan = idx >= 0 ? plans[idx] : null;
   const total = planTotal(work);
   const merged = plans.filter((p) => p.state === "merged").length;
-  const head = plan ? `Plan ${idx + 1} of ${total} · ${counter(plan)} tasks` : null;
+  const blocked = plan?.tasks.find((t) => t.state === "blocked");
+  const head = plan ? `Plan ${idx + 1} of ${total} · ${counter(plan)} tasks${blocked ? ` · task ${blocked.n} blocked` : ""}` : null;
   switch (work.stage) {
     case "brainstorming":
       return "Brainstorming";
@@ -186,10 +187,10 @@ export function planLine(plan, now) {
 
 // Theme colour name for a plan or task mark.
 export function markColor(mark) {
-  return { done: "done", running: "working" }[mark] ?? "dim";
+  return { done: "done", running: "working", blocked: "blocked" }[mark] ?? "dim";
 }
 
-const TASK_MARKS = { complete: "done", pending: "pending" };
+const TASK_MARKS = { complete: "done", pending: "pending", blocked: "blocked" };
 
 // A run of finished tasks this long or longer folds into one row.
 const DONE_FOLD = 3;

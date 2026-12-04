@@ -37,7 +37,7 @@ function markIcon(mark, t) {
   const color = t[markColor(mark)];
   const box = div().size(14).flex_none().flex().items_center().justify_center();
   if (mark === "done") return box.child(svg(`${ICON}/check.svg`).size(12).text_color(color));
-  if (mark === "running") return box.child(div().size(7).rounded(4).bg(color));
+  if (mark === "running" || mark === "blocked") return box.child(div().size(7).rounded(4).bg(color));
   if (mark === "pending") return box.child(div().size(7).rounded(4).border(1.5).border_color(color));
   return box.child(svg(`${ICON}/minus.svg`).size(11).text_color(color));
 }
