@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Herdr PowerTrack — Superpowers Workflow Tracker for Claude Code</title>
+  <meta name="description" content="Real-time Superpowers workflow tracker for Claude Code in Herdr. Monitor parallel AI agents, specs, plans, task progress, Linear issues and GitHub pull requests.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Herdr PowerTrack — Superpowers Workflow Tracker for Claude Code">
+  <meta property="og:description" content="Real-time Superpowers workflow tracker for Claude Code in Herdr. Monitor parallel AI agents, specs, plans, task progress, Linear issues and GitHub pull requests.">
+  <meta property="og:url" content="https://koscoder.github.io/herdr-powertrack/">
+  <meta property="og:image" content="https://koscoder.github.io/herdr-powertrack/img/hero.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="#"><img src="img/favicon.svg" alt="" width="18" height="18"> Herdr PowerTrack</a>
+      <nav>
+        <a href="#why">Features</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/koscoder/herdr-powertrack/releases/latest">Latest release</a>
+        <a href="https://github.com/koscoder/herdr-powertrack">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div class="hero-text">
+        <p class="eyebrow">A Herdr mod for Superpowers in Claude Code</p>
+        <h1>Every Superpowers run, at a glance.</h1>
+        <p class="lead">Which agent is on which spec, plan and task, what is blocked, in review or merged. Live, in Herdr's side panel.</p>
+        <div class="cta">
+          <a class="button primary" href="#install">Install</a>
+          <a class="button" href="https://github.com/koscoder/herdr-powertrack">Star on GitHub</a>
+        </div>
+        <p class="note">Free and open source (MIT). It only watches: Superpowers works exactly as before.</p>
+      </div>
+      <figure class="shot hero-shot">
+        <img src="img/hero.png" alt="The PowerTrack panel: three works, the first open with its spec, four plans, task progress and pull requests" width="431" height="577">
+      </figure>
+    </section>
+
+    <section id="why" class="wrap features">
+      <article class="feature">
+        <div>
+          <h2>All your parallel work, one list</h2>
+          <p>Every spec you work on, from brainstorming to merge, with its stage, how long it has run and the Claude Code sessions on it. Each session shows its agent's status; click it to focus that terminal.</p>
+          <p>A work whose agent waits for you gets a red edge, so you see it before anything else.</p>
+        </div>
+        <figure class="shot"><img src="img/works.png" alt="Three works with their stages, durations and session chips; one has a red edge because its agent is blocked" width="431" height="296" loading="lazy"></figure>
+      </article>
+      <article class="feature">
+        <div>
+          <h2>Plans and tasks from the ledger</h2>
+          <p>A spec delivered as several plans shows which plan is current, which are merged and which are still to write. Under the current plan, its tasks as the subagent-driven ledger records them: in progress, in review with the fix round, blocked, done.</p>
+          <p>Open a spec or a plan as rendered Markdown in a Herdr tab, or a terminal in the plan's worktree, with one click.</p>
+        </div>
+        <figure class="shot"><img src="img/plan.png" alt="A spec with four plans: two merged, the third with tasks done, in review and in progress, the fourth not started" width="431" height="258" loading="lazy"></figure>
+      </article>
+      <article class="feature">
+        <div>
+          <h2>Linear and pull requests where they belong</h2>
+          <p>The Linear issue and its status next to each work, and every pull request on the plan it implements, merged or open. Pull requests that name the issue but no plan are listed apart.</p>
+          <p>Without Linear, turn it off in the settings; the rest works the same.</p>
+        </div>
+        <figure class="shot"><img src="img/prs.png" alt="A work with its Linear issue id and status, and its plans with their merged pull requests" width="431" height="183" loading="lazy"></figure>
+      </article>
+    </section>
+
+    <section id="how" class="wrap">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Claude Code hooks record a line per event</strong><span>Session start and end, the Superpowers skill in use, the spec, plan and ledger files touched, a pull request created. Never prompts or file contents.</span></li>
+        <li><strong>A local collector links them</strong><span>It reads specs, plans and ledgers in your repositories and joins them with <code>gh</code> pull requests and <code>linear</code> issues into one state file.</span></li>
+        <li><strong>The panel redraws within a second</strong><span>It watches that file and Herdr's agent list. Network reads happen only while the panel is on screen.</span></li>
+      </ol>
+    </section>
+
+    <section id="install" class="wrap">
+      <h2>Install</h2>
+      <p>Paste this into the coding agent you run in Herdr:</p>
+      <div class="code">
+        <pre id="prompt">Read https://github.com/koscoder/herdr-powertrack and install the powertrack mod into my Herdr app, following its README: copy the mod, add the panel to my layout, then open it and install its hooks.</pre>
+        <button class="copy" type="button" data-copy="prompt">Copy</button>
+      </div>
+      <p>Or by hand:</p>
+      <div class="code">
+        <pre id="manual">git clone https://github.com/koscoder/herdr-powertrack
+cp -R herdr-powertrack/mods/powertrack ~/.config/herdr-app/mods/
+node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs install</pre>
+        <button class="copy" type="button" data-copy="manual">Copy</button>
+      </div>
+      <p>Then add the panel to your layout and a button to the tab bar: the <a href="https://github.com/koscoder/herdr-powertrack#install">README</a> has both snippets.</p>
+    </section>
+
+    <section id="faq" class="wrap faq">
+      <h2>FAQ</h2>
+      <details>
+        <summary>What do the hooks record?</summary>
+        <p>Per event: the time, the session id, the working directory and the Herdr terminal id. On top of that, only: Linear issue ids found in a prompt, the name of a <code>superpowers:</code> skill, paths of files under <code>docs/superpowers/specs</code>, <code>docs/superpowers/plans</code> and <code>.superpowers/sdd</code>, a pull request created with <code>gh pr create</code>, and issue ids from Linear tools.</p>
+        <p>Never: prompt or assistant text, file contents, diffs, other tools' arguments or results. Nothing leaves your machine except the read-only <code>gh pr list</code> and <code>linear api</code> calls.</p>
+      </details>
+      <details>
+        <summary>What does it need?</summary>
+        <p>The <a href="https://herdr.dev">Herdr</a> desktop app, Claude Code with the <a href="https://github.com/obra/superpowers">Superpowers</a> plugin, Node.js 20 or newer and <code>git</code>. Optional: <code>gh</code> for pull requests and the <code>linear</code> CLI for issue status, both signed in.</p>
+      </details>
+      <details>
+        <summary>Does it change how Superpowers works?</summary>
+        <p>No. It only reads the files Superpowers writes and the events Claude Code reports. An optional block of three conventions in <code>~/.claude/CLAUDE.md</code> (an issue id line in specs, the plan path in pull request descriptions) makes the links exact; you add it with one click, or not at all.</p>
+      </details>
+      <details>
+        <summary>How do I remove it?</summary>
+        <p>Run <code>node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs uninstall</code>, which removes exactly the hooks and the conventions block it added, take the panel and its button out of your layout, and delete <code>~/.config/herdr-app/mods/powertrack/</code>. Delete <code>~/.config/herdr-app/data/powertrack/</code> too if you want the history gone.</p>
+      </details>
+      <details>
+        <summary>Is it part of Superpowers?</summary>
+        <p>No. PowerTrack is an independent project, not affiliated with Superpowers or its authors.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <span>MIT</span>
+    <span>Screens show a fictional project</span>
+    <span>Built for <a href="https://herdr.dev">Herdr</a></span>
+    <a href="https://github.com/koscoder/herdr-powertrack">GitHub</a>
+  </footer>
+
+  <script>
+    for (const button of document.querySelectorAll("button.copy")) {
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+          button.textContent = "Copied";
+        } catch { button.textContent = "Select and copy"; }
+        setTimeout(() => { button.textContent = "Copy"; }, 2000);
+      });
+    }
+  </script>
+</body>
+</html>
