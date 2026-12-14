@@ -1,13 +1,12 @@
-/* Herdr PowerTrack site. Palette from the project banner: deep indigo night, violet and electric blue light. */
+/* Herdr PowerTrack site. Neutral dark base with one accent: the logo blue. */
 :root {
-  --bg: #0a0c22;
-  --panel: rgba(22, 24, 58, 0.72);
-  --raised: #1b1e48;
-  --border: #2c2f66;
-  --text: #f1f2ff;
-  --muted: #a6aad0;
-  --violet: #8b5cf6;
-  --violet-soft: #b9a2ff;
+  --bg: #101118;
+  --panel: #171821;
+  --raised: #1d1e29;
+  --border: #2c2d3b;
+  --text: #f1f1f5;
+  --muted: #a1a3b3;
+  --accent: #96b2d7;
   --blue: #3b82f6;
   --cyan: #2ec5ff;
   --green: #22c55e;
@@ -21,16 +20,14 @@ html { scroll-behavior: smooth; background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body {
   margin: 0; color: var(--text); line-height: 1.55; font-size: 16px; -webkit-font-smoothing: antialiased;
-  /* The banner's diagonal beams of light, fixed behind the page. */
+  /* Logo-blue glow in the top right corner, deeper blue glow in the bottom left; the rest stays neutral. */
   background:
-    radial-gradient(60rem 40rem at 105% -10%, rgba(139, 92, 246, 0.35), transparent 60%),
-    radial-gradient(50rem 36rem at -15% 110%, rgba(59, 130, 246, 0.28), transparent 60%),
-    linear-gradient(125deg, transparent 52%, rgba(46, 197, 255, 0.10) 56%, rgba(139, 92, 246, 0.22) 60%, transparent 66%),
-    linear-gradient(125deg, transparent 70%, rgba(139, 92, 246, 0.14) 74%, transparent 80%),
+    radial-gradient(72rem 48rem at 100% -6%, rgba(80, 150, 235, 0.34), transparent 64%),
+    radial-gradient(60rem 42rem at -8% 108%, rgba(50, 110, 230, 0.34), transparent 62%),
     var(--bg);
   background-attachment: fixed;
 }
-a { color: var(--violet-soft); text-decoration: none; }
+a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 4px; }
 code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; background: var(--raised); border: 1px solid var(--border); border-radius: 5px; padding: 0.05em 0.35em; }
@@ -41,7 +38,7 @@ h2 { font-size: 1.75rem; font-weight: 750; margin: 0 0 0.8rem; }
 section { padding-block: 80px 24px; scroll-margin-top: 56px; }
 
 /* Header */
-.top { position: sticky; top: 0; z-index: 10; background: rgba(10, 12, 34, 0.78); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(139, 92, 246, 0.25); }
+.top { position: sticky; top: 0; z-index: 10; background: rgba(16, 17, 24, 0.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
 .brand { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 650; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
@@ -50,7 +47,7 @@ nav a { color: var(--muted); white-space: nowrap; }
 nav a:hover { color: var(--text); text-decoration: none; }
 
 /* Icon tiles: one quiet style, the accent only in the icon */
-.tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--raised); border: 1px solid var(--border); color: var(--violet-soft); }
+.tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--raised); border: 1px solid var(--border); color: var(--accent); }
 .tile svg, .badges svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Hero */
@@ -62,17 +59,17 @@ nav a:hover { color: var(--text); text-decoration: none; }
 .icons { list-style: none; padding: 0; margin: 0 0 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
 .icons li { display: flex; align-items: center; gap: 14px; font-size: 1.05rem; font-weight: 500; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; }
-.button { display: inline-block; padding: 11px 20px; border-radius: 10px; border: 1px solid var(--border); background: rgba(27, 30, 72, 0.8); color: var(--text); font-weight: 600; }
-.button:hover { text-decoration: none; border-color: var(--violet-soft); }
-.button.primary { background: #7c66e0; border-color: #7c66e0; color: #fff; }
+.button { display: inline-block; padding: 11px 20px; border-radius: 10px; border: 1px solid var(--border); background: var(--raised); color: var(--text); font-weight: 600; }
+.button:hover { text-decoration: none; border-color: var(--accent); }
+.button.primary { background: var(--accent); border-color: var(--accent); color: #0d1117; }
 .button.primary:hover { filter: brightness(1.1); }
 .badges { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .badges li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 0.9rem; color: var(--muted); }
-.badges svg { width: 17px; height: 17px; color: var(--violet-soft); }
+.badges svg { width: 17px; height: 17px; color: var(--accent); }
 
-/* Screenshots: a thin violet frame and a plain shadow */
+/* Screenshots: a thin logo-blue frame and a plain shadow */
 .shot { margin: 0; }
-.shot img { display: block; width: 100%; max-width: 431px; height: auto; border-radius: var(--radius); border: 1px solid rgba(139, 92, 246, 0.45); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45); }
+.shot img { display: block; width: 100%; max-width: 431px; height: auto; border-radius: var(--radius); border: 1px solid rgba(150, 178, 215, 0.45); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45); }
 
 /* Features */
 .features { display: grid; gap: 88px; }
@@ -85,7 +82,7 @@ nav a:hover { color: var(--text); text-decoration: none; }
 /* How it works: a real sequence, so numbered */
 .steps { list-style: none; counter-reset: step; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
 .steps li { counter-increment: step; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; backdrop-filter: blur(6px); }
-.steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: var(--raised); border: 1px solid var(--border); color: var(--violet-soft); font-size: 0.88rem; font-weight: 600; margin-bottom: 14px; }
+.steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: var(--raised); border: 1px solid var(--border); color: var(--accent); font-size: 0.88rem; font-weight: 600; margin-bottom: 14px; }
 .steps strong { display: block; margin-bottom: 6px; }
 .steps span { color: var(--muted); font-size: 0.95rem; }
 
@@ -94,12 +91,12 @@ nav a:hover { color: var(--text); text-decoration: none; }
 .code { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); margin: 8px 0 20px; }
 .code pre { margin: 0; padding: 16px 92px 16px 18px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88rem; line-height: 1.6; }
 .copy { position: absolute; top: 10px; right: 10px; font: inherit; font-size: 0.82rem; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-.copy:hover { border-color: var(--violet-soft); }
+.copy:hover { border-color: var(--accent); }
 
 /* FAQ */
 .faq details { border-bottom: 1px solid var(--border); padding: 16px 0; }
 .faq summary { cursor: pointer; font-weight: 600; }
-.faq summary::marker { color: var(--violet-soft); }
+.faq summary::marker { color: var(--accent); }
 .faq details p { color: var(--muted); margin: 10px 0 0; max-width: 46em; }
 
 /* Footer */
