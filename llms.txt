@@ -1,0 +1,23 @@
+# Herdr PowerTrack
+
+> Herdr PowerTrack is a free, open source (MIT) mod for the Herdr desktop app that tracks the Superpowers workflow in Claude Code in real time. A side panel shows every spec you work on with its stage, its plans and their task progress, the Claude Code sessions (parallel AI agents) on it, its Linear issue and its GitHub pull requests.
+
+PowerTrack is for people who already use Superpowers (https://github.com/obra/superpowers) with Claude Code in Herdr (https://herdr.dev) and run several agents in parallel. It only watches: it reads the files Superpowers writes and the events Claude Code hooks report, and never changes how Superpowers works. It runs locally; the only network calls are read-only `gh pr list` and `linear api` requests. It is an independent project, not affiliated with Superpowers, Herdr or their authors.
+
+What the panel shows:
+
+- Works: each spec from brainstorming to merge, with its stage, how long it has run and the Claude Code sessions on it. A work whose agent waits for you gets a red edge.
+- Plans: for a spec delivered as several plans, which plan is current, which are merged and which are still to write.
+- Tasks: the current plan's tasks as the subagent-driven-development ledger records them: in progress, in review with the fix round, blocked, done.
+- Links: the Linear issue and its status, and the GitHub pull requests of each plan. Linear can be turned off.
+- Actions: click a session to focus its terminal; open a spec or plan as rendered Markdown in a Herdr tab or in your editor; open a terminal in a plan's worktree.
+
+Requirements: the Herdr desktop app, Claude Code with the Superpowers plugin, Node.js 20 or newer, git. Optional: the `gh` CLI for pull requests and the `linear` CLI for issue status.
+
+Install by asking the coding agent in Herdr: "Read https://github.com/koscoder/herdr-powertrack and install the powertrack mod into my Herdr app, following its README: copy the mod, add the panel to my layout, then open it and install its hooks."
+
+## Links
+
+- [Website](https://koscoder.github.io/herdr-powertrack/): overview, screenshots, install and FAQ
+- [Source code and README](https://github.com/koscoder/herdr-powertrack): full install steps, commands, what the hooks record
+- [Latest release](https://github.com/koscoder/herdr-powertrack/releases/latest)

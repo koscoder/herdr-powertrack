@@ -15,6 +15,113 @@
   <meta property="og:image:alt" content="Herdr PowerTrack: a real-time Superpowers workflow tracker for Herdr, with the panel showing specs, plans and task progress">
   <meta name="twitter:image" content="https://koscoder.github.io/herdr-powertrack/img/og.png">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://koscoder.github.io/herdr-powertrack/">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Herdr PowerTrack",
+  "alternateName": "PowerTrack",
+  "description": "Real-time Superpowers workflow tracker for Claude Code in Herdr. Monitor parallel AI agents, specs, plans, task progress, Linear issues and GitHub pull requests.",
+  "url": "https://koscoder.github.io/herdr-powertrack/",
+  "image": "https://koscoder.github.io/herdr-powertrack/img/og.png",
+  "screenshot": "https://koscoder.github.io/herdr-powertrack/img/hero.png",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "Herdr mod",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "softwareRequirements": "Herdr desktop app, Claude Code with the Superpowers plugin, Node.js 20 or newer, git",
+  "downloadUrl": "https://github.com/koscoder/herdr-powertrack/releases/latest",
+  "codeRepository": "https://github.com/koscoder/herdr-powertrack",
+  "keywords": "Herdr, Superpowers, Claude Code, coding agents, parallel AI agents, workflow tracker, agent observability, Linear, GitHub pull requests"
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is Herdr PowerTrack?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A free, open source mod for the Herdr desktop app that tracks the Superpowers workflow in Claude Code. A side panel lists every spec you work on with its stage, its plans and their task progress, the Claude Code sessions on it, its Linear issue and its GitHub pull requests, and updates within a second as the agents work."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I see what my parallel Claude Code agents are doing in Herdr?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Install PowerTrack and open its panel. Every session appears under the spec and plan it works on, with its agent's status, and a work whose agent waits for you gets a red edge. Click a session to focus its terminal."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which Superpowers workflow stages and statuses does it show?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Three levels. The spec, with the stage it is at: brainstorming, writing spec, spec approved, planning, executing, review, finishing, final review, in review (pull request open) and done. Its plans, each merged, with an open pull request, running, with all tasks done, or not started; for a spec delivered as several plans, which one is current. And the current plan's tasks as the subagent-driven-development ledger records them: in progress, implemented, in review with the fix round, blocked or done. Together this shows how far the work on each spec has got, and ties it to the rest of your work: the Linear issue the spec belongs to, with its status, and the GitHub pull request that implements each plan."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it work without Linear or GitHub?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Turn Linear off in the settings and the panel shows everything else. Without the gh CLI it shows no pull requests; specs, plans, tasks and sessions come from local files and Claude Code hooks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What do the hooks record?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Per event: the time, the session id, the working directory and the Herdr terminal id. On top of that, only: Linear issue ids found in a prompt, the name of a superpowers: skill, paths of files under docs/superpowers/specs, docs/superpowers/plans and .superpowers/sdd, a pull request created with gh pr create, and issue ids from Linear tools. Never: prompt or assistant text, file contents, diffs, other tools' arguments or results. Nothing leaves your machine except the read-only gh pr list and linear api calls."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What does it need?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The Herdr desktop app, Claude Code with the Superpowers plugin, Node.js 20 or newer and git. Optional: gh for pull requests and the linear CLI for issue status, both signed in."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it change how Superpowers works?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It only reads the files Superpowers writes and the events Claude Code reports. An optional block of three conventions in ~/.claude/CLAUDE.md (an issue id line in specs, the plan path in pull request descriptions) makes the links exact; you add it with one click, or not at all."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I remove it?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Run node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs uninstall, which removes exactly the hooks and the conventions block it added, take the panel and its button out of your layout, and delete ~/.config/herdr-app/mods/powertrack/. Delete ~/.config/herdr-app/data/powertrack/ too if you want the history gone."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it part of Superpowers?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. PowerTrack is an independent project, not affiliated with Superpowers or its authors."
+      }
+    }
+  ]
+}
+  </script>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -121,6 +228,23 @@ node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs install</pre>
 
     <section id="faq" class="wrap faq">
       <h2>FAQ</h2>
+      <details>
+        <summary>What is Herdr PowerTrack?</summary>
+        <p>A free, open source mod for the <a href="https://herdr.dev">Herdr</a> desktop app that tracks the <a href="https://github.com/obra/superpowers">Superpowers</a> workflow in Claude Code. A side panel lists every spec you work on with its stage, its plans and their task progress, the Claude Code sessions on it, its Linear issue and its GitHub pull requests, and updates within a second as the agents work.</p>
+      </details>
+      <details>
+        <summary>How do I see what my parallel Claude Code agents are doing in Herdr?</summary>
+        <p>Install PowerTrack and open its panel. Every session appears under the spec and plan it works on, with its agent's status, and a work whose agent waits for you gets a red edge. Click a session to focus its terminal.</p>
+      </details>
+      <details>
+        <summary>Which Superpowers workflow stages and statuses does it show?</summary>
+        <p>Three levels. The spec, with the stage it is at: brainstorming, writing spec, spec approved, planning, executing, review, finishing, final review, in review (pull request open) and done. Its plans, each merged, with an open pull request, running, with all tasks done, or not started; for a spec delivered as several plans, which one is current. And the current plan's tasks as the subagent-driven-development ledger records them: in progress, implemented, in review with the fix round, blocked or done.</p>
+        <p>Together this shows how far the work on each spec has got, and ties it to the rest of your work: the Linear issue the spec belongs to, with its status, and the GitHub pull request that implements each plan.</p>
+      </details>
+      <details>
+        <summary>Does it work without Linear or GitHub?</summary>
+        <p>Yes. Turn Linear off in the settings and the panel shows everything else. Without the <code>gh</code> CLI it shows no pull requests; specs, plans, tasks and sessions come from local files and Claude Code hooks.</p>
+      </details>
       <details>
         <summary>What do the hooks record?</summary>
         <p>Per event: the time, the session id, the working directory and the Herdr terminal id. On top of that, only: Linear issue ids found in a prompt, the name of a <code>superpowers:</code> skill, paths of files under <code>docs/superpowers/specs</code>, <code>docs/superpowers/plans</code> and <code>.superpowers/sdd</code>, a pull request created with <code>gh pr create</code>, and issue ids from Linear tools.</p>
