@@ -55,14 +55,15 @@ below that), with the theme's `background`, a 1px `border` and 10px rounded corn
   terminal icon opens a new tab with a terminal in the plan's worktree, named after the issue;
   the repository filter and `⋯` open popups; refresh fetches now.
 - **Settings popup** (`⋯`): a Linear switch (off: no issue status, no issue ids), `Open files in
-  Herdr` (off: files open in the system's app), `Refresh now`, `Run doctor` (its report shows below).
+  Herdr` (off: files open in the editor), `Editor` (a command such as `zed` or `open -a "Zed Preview"`, run
+  without a shell with the file as its last argument; empty or failing: `open`, the system's app), `Refresh now`, `Run doctor` (its report shows below).
 - **Repository popup:** `All` and each tracked repository; the default is the repository of the
   focused terminal.
 - **Live:** the panel watches the collector's data folder and redraws within a second of a hook
   event. Network reads (`gh`, `linear`) happen only while the panel is on screen: at most every 3
   minutes on a timer, at most once a minute when it comes into view, at once on refresh. Durations
   tick once a minute.
-- **The viewer tab** has a header (file name, path in `dim`, `Open in editor`) and the file as
+- **The viewer tab** has a header (file name, path in `dim`, `Open in editor`, which uses the Editor setting) and the file as
   selectable Markdown with HTML shown as text; it reloads when the file changes and says when the file
   is missing or larger than 1 MiB.
 

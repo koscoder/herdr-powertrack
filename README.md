@@ -1,4 +1,7 @@
-# powertrack
+# Herdr PowerTrack — Superpowers Workflow Tracker for Claude Code
+
+Real-time Superpowers workflow tracker for Claude Code in Herdr. Monitor parallel AI agents, specs, plans, task
+progress, Linear issues and GitHub pull requests.
 
 A Herdr side panel for the [Superpowers](https://github.com/obra/superpowers) workflow in Claude Code.
 When you run several sessions at once, it shows which session works on which spec, plan, Linear issue
@@ -18,7 +21,8 @@ rendered Markdown (the tab follows the file as it changes); the terminal icon on
 terminal in the plan's worktree. A spec that declares more plans than exist lists the missing ones.
 Finished works fold into Recent. The header filters by repository, refreshes, and opens settings:
 the Linear switch (issue status from the `linear` CLI; turn it off if you do not use Linear), Open
-files in Herdr (off: specs and plans open in the system's app), Refresh now, and Run doctor.
+files in Herdr (off: specs and plans open in your editor), Editor (a command such as `zed` or `code`; empty: the
+system's app), Refresh now, and Run doctor.
 
 ## Requirements
 

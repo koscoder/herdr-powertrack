@@ -468,3 +468,13 @@ export function fileTab(spaces, name) {
 
 // Whether spec and plan files open in Herdr (the default) or in the system's app.
 export const opensInHerdr = (prefs) => prefs?.systemFiles !== true;
+
+// The program a file opens with: the Editor setting (a command such as `zed` or `open -a "Zed Preview"`,
+// split on spaces, quotes keep spaces in an argument) with the file as its last argument; empty: `open`,
+// the system's app. No shell runs it.
+export function editorCommand(prefs, path) {
+  const text = typeof prefs?.editor === "string" ? prefs.editor : "";
+  const words = [...text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+  if (words.length === 0) return { cmd: "open", args: [path] };
+  return { cmd: words[0], args: [...words.slice(1), path] };
+}

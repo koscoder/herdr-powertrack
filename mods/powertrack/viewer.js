@@ -4,9 +4,10 @@
 // renderMenu(view, t).
 import { div } from "gpui-kit";
 import { v_flex, h_flex, TextView } from "gpui-base";
-import { exec, checking, readTextFile, watchFolder } from "herdr";
+import { checking, readTextFile, watchFolder } from "herdr";
 import { fileName } from "./view-model.js";
 import { button } from "./setup.js";
+import { openInEditor } from "./menus.js";
 
 const WATCH_RETRY = 10000;
 const WATCH_QUICK = 1000;
@@ -52,6 +53,6 @@ export function renderViewer(view, t) {
     .child(h_flex().h(40).flex_none().px(14).gap(10).items_center().border_b(1).border_color(t.border)
       .child(div().flex_none().font_semibold().child(fileName(view.file)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(view.file))
-      .child(button("powertrack-viewer-open", "Open in editor", t, () => exec("open", [view.file]).catch(() => {}))))
+      .child(button("powertrack-viewer-open", "Open in editor", t, () => void openInEditor(view.file))))
     .child(v_flex().id("powertrack-viewer-scroll").flex_1().min_h(0).overflow_y_scrollbar().child(body));
 }

@@ -6,9 +6,9 @@
 // popup's one collector call is `doctor` (read-only), on the Run doctor press. Functions take the
 // view, like renderSetup(view, t).
 import { div, svg } from "gpui-kit";
-import { v_flex, h_flex, TextView } from "gpui-base";
-import { props, shared, setShared, checking, readTextFile, writeTextFile, closeOverlay } from "herdr";
-import { repoChoices, linearEnabled, settingsWithLinear, codeBlock, firstLine, parseState, opensInHerdr } from "./view-model.js";
+import { v_flex, h_flex, TextView, InputState, Input } from "gpui-base";
+import { props, shared, setShared, checking, readTextFile, writeTextFile, closeOverlay, exec } from "herdr";
+import { repoChoices, linearEnabled, settingsWithLinear, codeBlock, firstLine, parseState, opensInHerdr, editorCommand } from "./view-model.js";
 
 const ICON = "mods/workspace-chrome";
 
@@ -22,12 +22,20 @@ export const prefs = () => { const p = shared(PREFS); return p && typeof p === "
 export const savePrefs = (change) => setShared(PREFS, { ...prefs(), ...change });
 
 export const PICKS = new Set(["repo", "settings"]);
+// Opens a file with the Editor setting; when that program fails to start or exits with an error,
+// with the system's app instead.
+export async function openInEditor(path) {
+  const { cmd, args } = editorCommand(prefs(), path);
+  const r = await exec(cmd, args).catch(() => null);
+  if (cmd !== "open" && (!r || r.code !== 0)) await exec("open", [path]).catch(() => {});
+}
+
 export const BROKEN_SETTINGS = "settings.json is not valid JSON; fix it first";
 
 // Sizes for openOverlay.
 const MENU_ROW = 28, MENU_PAD = 5, MENU_TITLE = 26, MENU_RULE = 9, MENU_MAX = 360;
 export const REPO_MENU_W = 240;
-export const SETTINGS_MENU = { width: 340, height: 420 };
+export const SETTINGS_MENU = { width: 340, height: 470 };
 export const repoMenuHeight = (count) => Math.min(MENU_MAX, 2 * MENU_PAD + MENU_TITLE + MENU_RULE + (count + 1) * MENU_ROW + 2);
 
 // --- Controller: a popup copy's state and actions. ---
@@ -38,6 +46,11 @@ export function initMenu(view, cx) {
   view.linearError = null;
   view.doctorText = null;
   view.doctorRunning = false;
+  if (view.pick === "settings") {
+    // Only from init: an input state needs a live host call. Every change is saved at once.
+    view.editorInput = InputState.new({ placeholder: "open (the system's app)", value: view.preview ? "" : String(prefs().editor ?? "") });
+    view.editorInput.on("change", (_e, cx) => { if (!view.preview) savePrefs({ editor: view.editorInput.value().trim() }); cx.notify(); });
+  }
   const preview = view.preview;
   if (preview) {
     view.previewRepo = typeof preview.repo === "string" ? preview.repo : "";
@@ -148,6 +161,7 @@ function menuFor(view, t) {
     inHerdr: view.preview ? view.previewFiles !== false : opensInHerdr(prefs()),
     doctor: view.doctorText === null ? null : codeBlock(view.doctorText),
     doctorRunning: view.doctorRunning,
+    editorInput: view.editorInput,
     onLinear: (_e, cx) => toggleLinear(view, cx),
     onFiles: (_e, cx) => {
       if (view.preview) view.previewFiles = view.previewFiles === false;
@@ -200,7 +214,7 @@ function toggle(on, busy, t) {
 }
 
 // The Linear switch, Refresh now, Run doctor and the doctor's output (Markdown, or null before a run).
-function settingsMenu({ linear, linearBusy, linearError, inHerdr, doctor, doctorRunning, onLinear, onFiles, onRefresh, onDoctor }, t, size) {
+function settingsMenu({ linear, linearBusy, linearError, inHerdr, doctor, doctorRunning, editorInput, onLinear, onFiles, onRefresh, onDoctor }, t, size) {
   return menuBox("powertrack-settings-menu", t, size)
     .child(menuTitle("Superpowers", t))
     .child(h_flex().id("powertrack-linear").h(40).flex_none().px(8).gap(10).items_center().rounded(6).cursor_pointer()
@@ -214,8 +228,14 @@ function settingsMenu({ linear, linearBusy, linearError, inHerdr, doctor, doctor
       .hover((s) => s.bg(t.hover)).on_click(onFiles)
       .child(v_flex().flex_1().min_w(0)
         .child(div().child("Open files in Herdr"))
-        .child(div().text_size(11).text_color(t.dim).truncate().child("Specs and plans in a tab; off: the system's app")))
+        .child(div().text_size(11).text_color(t.dim).truncate().child("Specs and plans in a tab; off: the editor")))
       .child(toggle(inHerdr, false, t)))
+    .child(v_flex().id("powertrack-editor").flex_none().px(8).py(4).gap(4)
+      .child(h_flex().gap(6).items_baseline()
+        .child(div().child("Editor"))
+        .child(div().flex_1().min_w(0).text_size(11).text_color(t.dim).truncate().child("a command, such as zed; the file goes last")))
+      .child(h_flex().h(26).px(8).items_center().rounded(6).border_1().border_color(t.border).bg(t.background)
+        .when(Boolean(editorInput), (el) => el.child(Input.new(editorInput).flex_1().h_full().text_size(12.5).text_color(t.foreground)))))
     .child(menuRow("powertrack-refresh-now", "Refresh now", t, onRefresh))
     .child(menuRow("powertrack-run-doctor", "Run doctor", t, onDoctor, { hint: doctorRunning ? "Running…" : null }))
     .child(rule(t))
