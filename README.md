@@ -3,6 +3,8 @@
 Real-time Superpowers workflow tracker for Claude Code in Herdr. Monitor parallel AI agents, specs, plans, task
 progress, Linear issues and GitHub pull requests.
 
+Website: https://koscoder.github.io/herdr-powertrack/
+
 A Herdr side panel for the [Superpowers](https://github.com/obra/superpowers) workflow in Claude Code.
 When you run several sessions at once, it shows which session works on which spec, plan, Linear issue
 and pull request, at which stage, and how far each plan has got. It only watches: it never changes how
