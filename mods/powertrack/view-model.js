@@ -469,6 +469,17 @@ export function fileTab(spaces, name) {
 // Whether spec and plan files open in Herdr (the default) or in the system's app.
 export const opensInHerdr = (prefs) => prefs?.systemFiles !== true;
 
+// A spec or plan path: the rule mod.json gives Herdr for terminal links (with (?i) in front).
+export const SPEC_PLAN_LINK = /\/docs\/superpowers\/(specs|plans)\/[^/]+\.md$/i;
+
+// The file a Cmd-click on a terminal link opens in the viewer, or null to let the next handler
+// (in the end the editor) have it: a local spec or plan path, with the viewer setting on.
+export function linkTarget(link, prefs) {
+  if (link?.kind !== "file" || typeof link.path !== "string") return null;
+  if (!SPEC_PLAN_LINK.test(link.path) || !opensInHerdr(prefs)) return null;
+  return link.path;
+}
+
 // The program a file opens with: the Editor setting (a command such as `zed` or `open -a "Zed Preview"`,
 // split on spaces, quotes keep spaces in an argument) with the file as its last argument; empty: `open`,
 // the system's app. No shell runs it.

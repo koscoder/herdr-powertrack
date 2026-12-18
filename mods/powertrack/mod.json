@@ -1,1 +1,6 @@
-{ "place": "none", "title": "Superpowers", "overlay": { "kind": "dialog", "width": 400, "height": 0.8 } }
+{
+  "place": "none",
+  "title": "Superpowers",
+  "overlay": { "kind": "dialog", "width": 400, "height": 0.8 },
+  "link_handlers": [{ "kind": "file", "pattern": "(?i)\\/docs\\/superpowers\\/(specs|plans)\\/[^/]+\\.md$" }]
+}

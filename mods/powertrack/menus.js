@@ -7,17 +7,17 @@
 // view, like renderSetup(view, t).
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, TextView, InputState, Input } from "gpui-base";
-import { props, shared, setShared, checking, readTextFile, writeTextFile, closeOverlay, exec } from "herdr";
+import { prefs, PREFS } from "./open.js";
+import { props, setShared, checking, readTextFile, writeTextFile, closeOverlay, exec } from "herdr";
 import { repoChoices, linearEnabled, settingsWithLinear, codeBlock, firstLine, parseState, opensInHerdr, editorCommand } from "./view-model.js";
 
 const ICON = "mods/workspace-chrome";
 
 // Shared state used by the panel and its popups.
-// Preferences shared by every copy (a layout rebuild starts copies over; localStorage is per props).
-export const PREFS = "powertrack.prefs";
+// Preferences live in open.js, which the terminal link handler can load without any UI.
+export { PREFS, prefs } from "./open.js";
 // A popup's "refresh now": the time (ms) it was asked; a panel copy runs it and clears it.
 export const REQUEST = "powertrack.request";
-export const prefs = () => { const p = shared(PREFS); return p && typeof p === "object" && !Array.isArray(p) ? p : {}; };
 // Only from a handler or a cx.spawn task: setShared needs a live host call.
 export const savePrefs = (change) => setShared(PREFS, { ...prefs(), ...change });
 

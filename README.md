@@ -19,7 +19,8 @@ powertrack is not part of Superpowers and is not affiliated with its authors.
 The panel lists your works: each spec with its Linear issue and status, its plans with their task
 progress and pull requests, and the Claude Code sessions working on it. A dot shows each session's
 state; click a session to go to its terminal. Click a spec or a plan to read it in a Herdr tab as
-rendered Markdown (the tab follows the file as it changes); the terminal icon on a plan row opens a
+rendered Markdown (the tab follows the file as it changes). Cmd-click (Ctrl-click) a spec or plan path
+that Claude Code prints in a terminal to open it the same way. The terminal icon on a plan row opens a
 terminal in the plan's worktree. A spec that declares more plans than exist lists the missing ones.
 Finished works fold into Recent. The header filters by repository, refreshes, and opens settings:
 the Linear switch (issue status from the `linear` CLI; turn it off if you do not use Linear), Open

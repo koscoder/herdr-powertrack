@@ -3,25 +3,22 @@
 // `view` gives `isOpen(key)` and `toggleOpen(key, cx)`.
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { run, spaces } from "herdr";
+import { run } from "herdr";
 import {
   issueChip, summaryLine, formatDuration, joinSessions, needsYou, sessionChip, issueText, activePlanIndex, planLine,
-  markColor, prChip, prPlaceholder, taskRows, otherPrs, fileName, planHead, planFile, planTerminal, plannedRows, specFile, cleanTitle, safeUrl, fileTab, opensInHerdr,
+  markColor, prChip, prPlaceholder, taskRows, otherPrs, fileName, planHead, planFile, planTerminal, plannedRows, specFile, cleanTitle, safeUrl, opensInHerdr,
 } from "./view-model.js";
-import { prefs, openInEditor } from "./menus.js";
+import { openInEditor } from "./menus.js";
+import { prefs, openViewer } from "./open.js";
 
 const ICON = "mods/workspace-chrome";
 // Text after the fold chevron starts here, so the lines under the first one line up with the title.
 const INDENT = 18;
 
-// A spec or plan file opens in this mod's viewer (viewer.js), a tab per file named after the file:
-// a second click shows the tab that is already there. With the setting off, in the editor (menus.js).
+// A spec or plan file opens in this mod's viewer (viewer.js, open.js); with the setting off, in the editor (menus.js).
 function openFile(path) {
   if (!opensInHerdr(prefs())) return void openInEditor(path);
-  const name = fileName(path);
-  const tab = fileTab(spaces(), name);
-  if (tab) run("tab.select", { id: tab });
-  else run("tab.new", { name, mod: "powertrack", props: { file: path } });
+  openViewer(path);
 }
 // Only https URLs, through the runtime's own opener.
 const openUrl = (url, cx) => { const safe = safeUrl(url); if (safe) cx.open_url(safe); };
