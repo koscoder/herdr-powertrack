@@ -9,6 +9,7 @@ import { loadSettings } from "./settings.mjs";
 import { readEvents } from "./events.mjs";
 import { listWorktrees, mainRepo } from "./git.mjs";
 import { scanRepo } from "./scan.mjs";
+import { DEFAULT_DIRS, LEDGER_ROOTS, docDirs, docPathspecs } from "./dirs.mjs";
 import { loadSnapshots, syncSnapshots } from "./snapshots.mjs";
 import { defaultRun, fetchIssues, fetchPrs, loadCache, saveCache } from "./remote.mjs";
 import { buildState } from "./link/works.mjs";
@@ -144,14 +145,26 @@ function knownRepos(events, cache) {
 }
 
 const isDir = (path) => { try { return statSync(path).isDirectory(); } catch { return false; } };
-const hasDocsFolder = (trees) => trees.some((t) => isDir(join(t.path, "docs/superpowers")));
+// Folders whose presence in a worktree makes the repository tracked: every configured spec and plan
+// folder, both ledger roots, and the parent of a default folder in use (so a bare docs/superpowers
+// still counts, as before folders were configurable).
+function markerFolders(dirs) {
+  const defaults = [...DEFAULT_DIRS.specs, ...DEFAULT_DIRS.plans];
+  const used = docPathspecs(dirs);
+  const parents = used.filter((d) => defaults.includes(d)).map((d) => dirname(d));
+  return [...new Set([...used, ...LEDGER_ROOTS, ...parents])];
+}
+const hasDocsFolder = (trees, dirs) => {
+  const folders = markerFolders(dirs);
+  return trees.some((t) => folders.some((f) => isDir(join(t.path, f))));
+};
 const scanFound = (scan) => scan.specs.length > 0 || scan.plans.length > 0 || scan.ledgers.length > 0;
 const treesOf = (repo, scan) => (scan?.worktrees?.length ? scan.worktrees : [{ path: repo }]);
 
 // Main repositories of live sessions (no end event, last event under 12 hours old) that ran brainstorming.
-function brainstormRepos(events, now) {
+function brainstormRepos(events, now, dirs) {
   const repos = new Set();
-  for (const s of sessionsFrom(events)) {
+  for (const s of sessionsFrom(events, dirs)) {
     if (!s.cwd || !s.skills.includes("brainstorming") || !isLive(s, now)) continue;
     const repo = mainRepo(s.cwd);
     if (repo) repos.add(repo);
@@ -160,14 +173,14 @@ function brainstormRepos(events, now) {
 }
 
 // A repository is tracked when its scan finds a spec, plan or ledger, when it has stored snapshots,
-// when one of its worktrees has a docs/superpowers folder, or when a live session is brainstorming
-// in it. Others are left out entirely.
-function isTracked(env, repo, settings, now, brainstorming) {
+// when one of its worktrees has a spec, plan or ledger folder (see markerFolders), or when a live
+// session is brainstorming in it. Others are left out entirely.
+function isTracked(env, repo, settings, now, brainstorming, dirs) {
   if (brainstorming.has(repo)) return true;
   const trees = listWorktrees(repo);
-  if (hasDocsFolder(trees.length ? trees : [{ path: repo }])) return true;
+  if (hasDocsFolder(trees.length ? trees : [{ path: repo }], dirs)) return true;
   if (loadSnapshots(env, repo).size > 0) return true;
-  return scanFound(scanRepo(repo, { days: settings.days.main, now }));
+  return scanFound(scanRepo(repo, { days: settings.days.main, now, dirs }));
 }
 
 function writeAtomic(file, text) {
@@ -185,18 +198,19 @@ function writeAtomic(file, text) {
 export function runBuild(env, { now = new Date(), extraRepos = [] } = {}) {
   const p = paths(env);
   const settings = loadSettings(env);
+  const dirs = docDirs(settings);
   const events = readEvents(env, { days: settings.days.main }).map(normalizeEvent);
   const cache = loadCache(env);
   const repos = knownRepos(events, cache);
   for (const repo of extraRepos) repos.add(repo);
 
-  const brainstorming = brainstormRepos(events, now);
+  const brainstorming = brainstormRepos(events, now, dirs);
   const scans = [];
   const snapshots = new Map();
   for (const repo of [...repos].sort()) {
-    const scan = scanRepo(repo, { days: settings.days.main, now });
+    const scan = scanRepo(repo, { days: settings.days.main, now, dirs });
     const snaps = syncSnapshots(env, repo, scan.ledgers, now, scan.in_base);
-    if (!scanFound(scan) && snaps.size === 0 && !hasDocsFolder(treesOf(repo, scan)) && !brainstorming.has(repo)) continue;
+    if (!scanFound(scan) && snaps.size === 0 && !hasDocsFolder(treesOf(repo, scan), dirs) && !brainstorming.has(repo)) continue;
     scans.push(scan);
     snapshots.set(repo, snaps);
   }
@@ -240,15 +254,16 @@ function lockedJob(env, job, rebuild) {
 // busy for `waitMs` (nothing is saved for that step).
 export function runRefresh(env, { repos = [], now = new Date(), run = defaultRun, waitMs = 15_000, sleep } = {}) {
   const settings = loadSettings(env);
+  const dirs = docDirs(settings);
   const { lock } = paths(env);
   const events = readEvents(env, { days: settings.days.main }).map(normalizeEvent);
   const candidates = knownRepos(events, loadCache(env));
-  const brainstorming = brainstormRepos(events, now);
+  const brainstorming = brainstormRepos(events, now, dirs);
   for (const repo of repos) {
     const real = mainRepo(repo);
     if (real) candidates.add(real);
   }
-  const targets = new Set([...candidates].filter((repo) => isTracked(env, repo, settings, now, brainstorming)));
+  const targets = new Set([...candidates].filter((repo) => isTracked(env, repo, settings, now, brainstorming, dirs)));
   const extraRepos = [...targets];
   const rebuild = () => runBuild(env, { now: new Date(), extraRepos });
   const step = (merge) => {
@@ -264,7 +279,7 @@ export function runRefresh(env, { repos = [], now = new Date(), run = defaultRun
   const before = loadCache(env);
   const prEntries = {};
   for (const repo of targets) {
-    const result = fetchPrs(repo, run);
+    const result = fetchPrs(repo, run, dirs);
     const merged = result.ok ? { ...result, items: mergePrs(before.prs[repo]?.items, result.items) } : result;
     prEntries[repo] = cacheEntry(merged, before.prs[repo], [], now);
   }

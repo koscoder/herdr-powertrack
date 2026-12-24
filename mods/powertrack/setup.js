@@ -4,7 +4,7 @@ import { v_flex, h_flex } from "gpui-base";
 
 const RECORDS = [
   "Adds six hook entries to ~/.claude/settings.json and keeps a backup. Your other hooks stay as they are.",
-  "Records: session start and end, Superpowers skill names, paths of spec and plan files a session reads or writes, pull request numbers, Linear issue IDs.",
+  "Records: session start and end, Superpowers and herdrpowers skill names, paths of spec, plan and ledger files a session reads or writes, pull request numbers, Linear issue IDs.",
   "Never records: your messages, file contents, command output.",
 ];
 

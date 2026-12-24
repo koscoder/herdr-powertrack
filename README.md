@@ -12,6 +12,8 @@ Superpowers works.
 
 ![powertrack](preview.png)
 
+It works with Superpowers and with [herdrpowers](https://github.com/transparent-pegasus/herdrpowers).
+
 powertrack is not part of Superpowers and is not affiliated with its authors.
 
 ## What you see
@@ -29,7 +31,7 @@ system's app), Refresh now, and Run doctor.
 
 ## Requirements
 
-- [Herdr](https://herdr.dev), and Claude Code with the Superpowers plugin.
+- [Herdr](https://herdr.dev), and Claude Code with the Superpowers or herdrpowers plugin.
 - Node.js 20 or newer as `node` on the `PATH` Herdr sees, and `git`.
 - Optional: `gh`, signed in, for pull requests; the [`linear` CLI](https://github.com/schpet/linear-cli),
   signed in, for issue status.
@@ -38,13 +40,14 @@ system's app), Refresh now, and Run doctor.
 
 A small collector, `powertrack`, ships inside the mod folder (`mods/powertrack/powertrack/`). Claude
 Code hooks call it on a few events and it appends a short record per event; it reads the Superpowers
-files in your git repositories (specs, plans and the subagent-driven-development ledgers), links them
+and herdrpowers files in your git repositories (specs, plans and the subagent-driven-development or
+plan-driven-development ledgers), links them
 with GitHub pull requests and Linear issues, and writes one `state.json` that the panel shows.
 
 ## What it runs and changes
 
 The mod runs `node` (the collector), and the collector runs `git`, `gh` and `linear`. It reads the
-Superpowers folders of your git repositories. `gh` and `linear` are asked only while the panel is
+spec, plan and ledger folders of your git repositories. `gh` and `linear` are asked only while the panel is
 shown and past setup: by the timer at most every 3 minutes, when the panel comes into view at most
 once a minute, and at once when you press refresh or change a setting; both are read-only. Outside its
 data folder the mod changes nothing until you press a button: `Install hooks` edits
@@ -84,8 +87,20 @@ timestamped backup.
    and `herdr-app do layout.show --id panel`.
 4. Open the panel and press `Install hooks`. The setup screen lists what the hooks record. The hook
    command points at the installed copy's `cli.mjs`.
-5. Optionally press `Add` on the conventions row (or run `install --conventions`) to add the
+5. Configure the doc folders (for the installing agent; skip if the user does not use herdrpowers).
+   Look for a `## Herdrpowers Configuration` section in the `CLAUDE.md` or `AGENTS.md` of the user's
+   repositories (ask the user which repositories if you do not know). Add the folder of
+   `DESIGN_DOC_PATH_PATTERN` to `specDirs` and the folder of `PLAN_PATH_PATTERN` to `planDirs` in
+   `settings.json` in the data folder (see "Where the data lives"). Use only folders with at least two
+   segments and no placeholder (`YYYY`, `MM`, `DD`, `<...>`, `{...}`, `[...]`, `*`). Keep the other keys
+   and the default folders in the lists. Then verify from inside each such repository:
+   `node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs doctor`. If it prints no `folders:`
+   lines, there is nothing more to add.
+6. Optionally press `Add` on the conventions row (or run `install --conventions`) to add the
    conventions block below to `~/.claude/CLAUDE.md`.
+
+herdrpowers does not commit specs and plans. A finished work of that kind leaves the panel when its
+worktree is removed, and gets no Recent entry.
 
 To update, copy the new `mods/powertrack/` over the old one; your data stays in its own folder.
 
@@ -95,6 +110,10 @@ The tracker links sessions, specs, plans and pull requests from what Superpowers
 three habits it asks your agent for (the conventions block below): the plan's path in the pull
 request description, a `Linear: <ISSUE-ID>` line in the spec, and a `Plans: <N>` line when a spec
 ships as several plans. Without them it still works from files and branches, with fewer links.
+
+A session joins the work whose spec, plan or ledger it last wrote, or else the work whose plan holds a pull
+request it created. A file in the spec folder that another spec links to (a copy document next to its
+spec, say) is shown as part of that spec, not as a work of its own, until it gets a plan or a session.
 
 If you use Herdr's Linear mod, you can start a spec from an issue: in its settings add a play action
 with the prompt `Design a spec for Linear issue $issueId ($title, $url) using brainstorming.` The new
@@ -124,7 +143,7 @@ Run them as `node ~/.config/herdr-app/mods/powertrack/powertrack/cli.mjs <comman
 | `install --conventions` | Adds the conventions block (below) to `~/.claude/CLAUDE.md`. |
 | `uninstall` | Removes exactly the hook entries `install` added, and the conventions block. |
 | `doctor` | Prints one line per check: data folder, installed hooks, events, last build, repositories, `gh`, `linear`. Always exits 0. A hook counts as installed only while the Node.js and `cli.mjs` paths it recorded exist; entries pointing at a missing one are reported. |
-| `doctor --json` | The same checks as one JSON line: `data_dir`, `node`, `hooks` (`installed`, `broken`, `total`, `path`), `conventions`, `events`, `state`, `repos`, `gh`, `linear`. Runs no `gh`, `linear` or `git fetch`; it reports the last fetch results from the cache. |
+| `doctor --json` | The same checks as one JSON line: `data_dir`, `node`, `hooks` (`installed`, `broken`, `total`, `path`), `conventions`, `events`, `state`, `repos`, `folders`, `gh`, `linear`. Runs no `gh`, `linear` or `git fetch`; it reports the last fetch results from the cache. |
 
 `install` keeps every other setting and hook as it is, writes a timestamped backup
 (`settings.json.powertrack-<YYYYMMDD-HHMMSS>.bak`) next to the file before changing it, and does
@@ -156,9 +175,9 @@ named after the `## Delivery` list when it has exactly N items. Without the line
 
 ### Tracked repositories
 
-A repository is tracked when it has a spec, plan or ledger, a `docs/superpowers` folder, stored
-snapshots, or a live brainstorming session (no `end` event, last event under 12 hours old). A live
-brainstorm shows up as a provisional work before any spec exists.
+A repository is tracked when it has a spec, plan or ledger, an existing ledger folder (`.superpowers/sdd` or `.herdrpowers/pdd`), a `docs/superpowers` folder, a configured
+spec or plan folder, stored snapshots, or a live brainstorming session (no `end` event, last event under 12 hours old). A live
+brainstorm shows up as a provisional work before any spec exists; once its session ends without a spec, the row goes away.
 
 ## Where the data lives
 
@@ -172,14 +191,31 @@ brainstorm shows up as a provisional work before any spec exists.
 - `plans/`: ledger snapshots, kept after Superpowers deletes a ledger so a finished plan keeps its task progress.
   A snapshot also keeps the commit its worktree was at: once the ledger is deleted and that commit is in the
   base ref, the plan counts as merged, with or without a pull request.
-- `settings.json`: optional overrides (`linear`, `days.main`, `days.active`, `days.recent`, `quietHours`)
+- `settings.json`: optional overrides (`linear`, `days.main`, `days.active`, `days.recent`, `quietHours`,
+  `specDirs`, `planDirs`)
+
+`specDirs` and `planDirs` are lists of folders, relative to each repository root. The defaults are
+`["docs/superpowers/specs"]` and `["docs/superpowers/plans"]`. A key you set replaces its default
+entirely, so keep the default in the list if you still want it. Docs are the `.md` files directly inside
+a folder, not in subfolders. A folder in both lists counts as a spec folder. Empty, absolute and `..`
+entries are dropped. Use folders at least two levels deep, such as `docs/herdrpowers/specs`. Example:
+
+```json
+{ "specDirs": ["docs/superpowers/specs", "docs/herdrpowers/specs"],
+  "planDirs": ["docs/superpowers/plans", "docs/herdrpowers/plans"] }
+```
+
+`doctor` reads the `## Herdrpowers Configuration` section of a repository's `CLAUDE.md` or `AGENTS.md`.
+When its `DESIGN_DOC_PATH_PATTERN` or `PLAN_PATH_PATTERN` names a folder PowerTrack does not track, it
+prints the key to add it to. It reports folders with placeholders or only one level deep as not tracked, with the reason, and warns about
+a folder in both lists or in the wrong list.
 
 Defaults: 30 days of default-branch history, 14 days of activity, 7 days in Recent, and 24 hours of
 quiet before a work without an issue, whose plans are all merged, counts as done (the last plan is
 merged; earlier ones are merged or left no trace).
 
-Only repositories with Superpowers specs, plans or ledgers (or a `docs/superpowers` folder, or stored
-snapshots) are tracked. Docs are compared against `origin/<default branch>` when it exists, else the
+Only repositories with specs, plans or ledgers in the tracked folders (or a `docs/superpowers` folder,
+or stored snapshots) are tracked. Docs are compared against `origin/<default branch>` when it exists, else the
 local branch; the collector never runs `git fetch`.
 
 ## What the hook records
@@ -189,9 +225,9 @@ Per event, always: the time, the session id, the working directory, and the Herd
 
 - `SessionStart`, `SessionEnd`, `Stop`: the event name only.
 - `UserPromptSubmit`: only the Linear issue ids (like `ABC-123`) found in the prompt, and only when there are any.
-- `PreToolUse` for the `Skill` tool: the name of a `superpowers:` skill.
-- `PostToolUse` for `Write`, `Edit`, `Read`: the file path and read or write, only for files under `docs/superpowers/specs`, `docs/superpowers/plans` or `.superpowers/sdd`.
-- `PostToolUse` for `Bash`: only when the command contains `gh pr create` and its output holds a pull request URL: the URL, the number, the `--head` branch, and issue ids from the `--title`.
+- `PreToolUse` for the `Skill` tool: the name of a `superpowers:` or `herdrpowers:` skill.
+- `PostToolUse` for `Write`, `Edit`, `Read`: the file path and read or write, only for files in your spec and plan folders (`specDirs` and `planDirs`, by default `docs/superpowers/specs` and `docs/superpowers/plans`) or under `.superpowers/sdd` or `.herdrpowers/pdd`.
+- `PostToolUse` for `Bash`: when the command contains `gh pr create` and its output holds a pull request URL: the URL, the number, the `--head` branch, and issue ids from the `--title`. Otherwise, when the command writes a file in the folders above through `>`, `>>` or `tee` (an agent writing a spec with a heredoc, say): that file path, as a write.
 - `PostToolUse` for Linear MCP tools (`save_issue`, `save_comment`, `get_issue`): whether it created, updated or read, and the issue ids.
 
 `install` registers `PostToolUse` with the matcher `Write|Edit|Read|Bash|mcp__.*[Ll]inear.*`, so tools
@@ -201,7 +237,7 @@ of other MCP servers never start the hook.
 
 - Prompt text, assistant text, or any message content.
 - File contents, diffs, or tool arguments and results (beyond the fields listed above).
-- Paths of files outside the Superpowers folders, commands other than `gh pr create`, or any other tool's activity.
+- Paths of files outside the spec, plan and ledger folders, the text of any command, or any other tool's activity.
 
 Events that do not match the list above are dropped without a trace. Nothing leaves your machine
 except the read-only `gh pr list` and `linear api` calls made by `refresh`.

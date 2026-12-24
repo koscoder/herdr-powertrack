@@ -1,4 +1,4 @@
-// Parses a Superpowers spec: its title, the issue it belongs to and the plans it declares.
+// Parses a Superpowers spec: its title, the issue it belongs to, the plans it declares and the docs it links to.
 
 export const ISSUE_ID = /\b[A-Z]{2,}-\d+\b/g;
 
@@ -39,11 +39,23 @@ function deliveryTitles(text) {
   });
 }
 
+// Targets of relative Markdown links to .md files, in order, without anchors or repeats: the files a
+// spec leans on, such as a companion copy document kept next to it.
+function mdRefs(text) {
+  const out = [];
+  for (const [, target] of text.matchAll(/\]\(\s*<?([^)\s>]+)>?[^)]*\)/g)) {
+    const path = target.split("#")[0];
+    if (!/\.md$/i.test(path) || /^[a-z][a-z0-9+.-]*:/i.test(path) || path.startsWith("/")) continue;
+    if (!out.includes(path)) out.push(path);
+  }
+  return out;
+}
+
 export function parseSpec(text) {
   const heading = splitHeading(text);
   const line = heading.issue ? null : text.match(/^(?:\*\*Linear:\*\*|Linear:).*$/m);
   const issue = heading.issue ?? (line ? firstIssueId(line[0]) : null);
   const plans_total = plansTotal(text);
   const titles = plans_total === null ? [] : deliveryTitles(text);
-  return { title: heading.title, issue, plans_total, plan_titles: titles.length === plans_total ? titles : [] };
+  return { title: heading.title, issue, plans_total, plan_titles: titles.length === plans_total ? titles : [], refs: mdRefs(text) };
 }

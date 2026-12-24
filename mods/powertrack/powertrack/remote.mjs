@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { paths } from "./paths.mjs";
 import { ISSUE_ID } from "./parse/spec.mjs";
+import { DEFAULT_DIRS, docPathspecs } from "./dirs.mjs";
 
 const TIMEOUT_MS = 20_000;
-const DOC_PATH = /docs\/superpowers\/(?:specs|plans)\/[^\s`'")\]]+\.md/g;
 const STRICT_ID = /^[A-Z]{2,}-\d+$/;
 
 export function defaultRun(cmd, args, opts = {}) {
@@ -21,8 +21,15 @@ function failure(tool, r) {
 }
 
 const unique = (list) => [...new Set(list)];
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-export function fetchPrs(repo, run = defaultRun) {
+// Every "<folder>/<file>.md" mention of a spec or plan folder in free text.
+function docPaths(text, dirs) {
+  const alt = docPathspecs(dirs).sort((a, b) => b.length - a.length).map(escapeRe).join("|");
+  return text.match(new RegExp(`(?:${alt})/[^\\s\`'")\\]]+\\.md`, "g")) || [];
+}
+
+export function fetchPrs(repo, run = defaultRun, dirs = DEFAULT_DIRS) {
   const fields = "number,title,state,url,headRefName,baseRefName,createdAt,mergedAt,body";
   const r = run("gh", ["pr", "list", "--state", "all", "--limit", "100", "--json", fields], { cwd: repo });
   // A repository with no git remote simply has no pull requests.
@@ -51,7 +58,7 @@ export function fetchPrs(repo, run = defaultRun) {
         created_at: str(p.createdAt),
         merged_at: typeof p.mergedAt === "string" && p.mergedAt ? p.mergedAt : null,
         ids: unique([...title.matchAll(ISSUE_ID), ...body.matchAll(ISSUE_ID)].map((m) => m[0])),
-        paths: unique(body.match(DOC_PATH) || []),
+        paths: unique(docPaths(body, dirs)),
       };
     });
   return { ok: true, items };

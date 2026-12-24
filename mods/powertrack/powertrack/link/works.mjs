@@ -5,6 +5,7 @@ import { ISSUE_ID } from "../parse/spec.mjs";
 import { assignPrs } from "./prs.mjs";
 import { planView } from "./plans.mjs";
 import { pickIssue, issueView } from "./issue.mjs";
+import { docDirs, docRelOf } from "../dirs.mjs";
 import { sessionsFrom, isLive, makeResolver, linkSession, prEventsOf, trimSlash } from "./sessions.mjs";
 
 const HOUR = 3600000;
@@ -157,9 +158,12 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
   const quietMs = (settings.quietHours ?? 24) * HOUR;
   const nowMs = now.getTime();
 
-  const sessions = sessionsFrom(events);
+  const dirs = docDirs(settings);
+
+  const sessions = sessionsFrom(events, dirs);
   const newestOfTerm = newestByTerm(sessions);
-  const { resolve, repoOf, rootOf } = makeResolver(scans, snapshots);
+  const { resolve, repoOf, rootOf } = makeResolver(scans, snapshots, dirs);
+  const isDoc = (path) => docRelOf(path, dirs) !== null;
 
   // Works from files, and an index from (repo, doc rel) to work.
   const works = [];
@@ -174,14 +178,19 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
   const workOf = (doc) => byDoc.get(`${doc.repo}\n${doc.rel}`) ?? null;
   // A cwd links to a snapshot only when the cwd's own worktree root is the snapshot's worktree;
   // the newest mtime breaks ties among snapshots of that worktree. The link is strong only while
-  // that ledger exists and changed within days.active; otherwise it is weak.
-  const workOfCwd = (cwd) => {
+  // that ledger exists and changed within days.active; otherwise it is weak. A session whose last
+  // event came before the plan file or its ledger first appeared never links to it: a scheduled run
+  // or another task's session that happened to end in the same checkout.
+  const workOfCwd = (cwd, session) => {
     const root = rootOf(cwd);
     if (!root) return null;
+    const last = ms(session?.last_event_at);
     let best = null;
     for (const w of works) {
-      for (const { snap } of w.plans) {
+      for (const { plan, snap } of w.plans) {
         if (!snap?.worktree || trimSlash(snap.worktree) !== root) continue;
+        const appeared = Math.min(...[plan.added_at, snap.first_seen_at ?? snap.seen_at].map(ms).filter(Number.isFinite));
+        if (Number.isFinite(last) && Number.isFinite(appeared) && last < appeared) continue;
         if (!best || ms(snap.mtime) > ms(best.snap.mtime)) best = { w, snap };
       }
     }
@@ -200,14 +209,8 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
     return work;
   };
 
-  // Each session joins exactly one work.
-  for (const session of sessions) {
-    const link = linkSession(session, { resolve, workOf, provisional, workOfCwd });
-    if (link) link.work.links.push({ session, source: link.source, strong: link.strong });
-  }
-
   // Pull requests per repo, across every plan of that repo.
-  const prEvents = sessions.flatMap((s) => prEventsOf(s, resolve));
+  const prEvents = sessions.flatMap((s) => prEventsOf(s, resolve, dirs));
   const assigned = new Map();
   const createdAt = new Map(); // repo -> Map<PR number, created_at>
   for (const sc of scans) {
@@ -216,6 +219,25 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
     const plans = works.filter((w) => w.repo === sc.repo).flatMap((w) => w.plans)
       .map(({ plan, snap }) => ({ rel: plan.rel, branch: snap?.branch ?? null }));
     assigned.set(sc.repo, assignPrs(plans, Array.isArray(items) ? items : [], prEvents.filter((e) => e.repo === sc.repo)));
+  }
+
+  // The work whose plan holds a PR, per repo and PR number.
+  const prWork = new Map();
+  for (const [repo, { byPlan }] of assigned) {
+    for (const [rel, prs] of byPlan) {
+      const work = workOf({ repo, rel });
+      if (work) for (const p of prs) prWork.set(`${repo}\n${p.number}`, work);
+    }
+  }
+  const workOfPr = (session, number) => {
+    const repo = session.cwd ? repoOf(session.cwd) : null;
+    return repo ? prWork.get(`${repo}\n${number}`) ?? null : null;
+  };
+
+  // Each session joins exactly one work.
+  for (const session of sessions) {
+    const link = linkSession(session, { resolve, workOf, provisional, workOfCwd, workOfPr, isDoc });
+    if (link) link.work.links.push({ session, source: link.source, strong: link.strong });
   }
 
   // Weak issue ids (PR titles, first prompts) are trusted only when Linear knows the id, or its team
@@ -229,8 +251,16 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
   const trusted = (id) => !missing.has(id) && (id in cachedIssues || teams.has(teamOf(id)));
   const pending = new Set();
 
+  // Specs another spec of the same repo links to, such as a copy document kept next to its spec.
+  const attached = new Set();
+  for (const sc of scans) {
+    for (const s of sc.specs ?? []) for (const rel of s.refs ?? []) if (rel !== s.rel) attached.add(`${sc.repo}\n${rel}`);
+  }
+
   const listed = [];
   for (const w of works) {
+    // A linked spec with no plans and no sessions of its own belongs to the spec that links to it.
+    if (w.specRel && attached.has(`${w.repo}\n${w.specRel}`) && w.plans.length === 0 && w.links.length === 0) continue;
     const { byPlan, rest } = assigned.get(w.repo) ?? { byPlan: new Map(), rest: [] };
     const prsOf = (rel) => byPlan.get(rel) ?? [];
     const links = [...w.links].sort((a, b) => ms(b.session.last_event_at) - ms(a.session.last_event_at));
@@ -268,6 +298,9 @@ export function buildState({ events = [], scans = [], snapshots = new Map(), cac
     const prsUnplanned = issue ? rest.filter((pr) => titleIds(pr)[0] === issue.id).map((pr) => prLink(pr, "issue")) : [];
 
     const live = liveSessions.length > 0;
+    // A brainstorming row exists only while its session is live: one that ended without a spec
+    // left nothing to track.
+    if (!w.specRel && w.plans.length === 0 && !live) continue;
     const openPrs = [...views.flatMap((v) => v.prs), ...prsUnplanned].filter((p) => p.state === "open");
     const created = createdAt.get(w.repo) ?? new Map();
     const activity = pickTime([

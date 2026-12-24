@@ -1,5 +1,7 @@
+import { docDirs, docRelOf } from "./powertrack/dirs.mjs";
+
 // Display rules for the Superpowers panel: pure functions over state.json and Herdr's agent list.
-// Imports nothing (no herdr, no gpui-kit, no Node), so every rule is testable without a window.
+// Imports only the pure powertrack/dirs.mjs (no herdr, no gpui-kit, no Node), so every rule is testable without a window.
 
 const AGENT_STATUSES = new Set(["working", "blocked", "done", "idle"]);
 const MARKS = { merged: "done", tasks_done: "done", running: "running", pr_open: "running", not_started: "pending", unknown: "unknown" };
@@ -469,14 +471,16 @@ export function fileTab(spaces, name) {
 // Whether spec and plan files open in Herdr (the default) or in the system's app.
 export const opensInHerdr = (prefs) => prefs?.systemFiles !== true;
 
-// A spec or plan path: the rule mod.json gives Herdr for terminal links (with (?i) in front).
-export const SPEC_PLAN_LINK = /\/docs\/superpowers\/(specs|plans)\/[^/]+\.md$/i;
+// The spec and plan folders from settings.json text (same rules as the collector); missing or
+// broken text gives the defaults.
+export const linkDirs = (settingsText) => docDirs(settingsObject(settingsText) ?? {});
 
 // The file a Cmd-click on a terminal link opens in the viewer, or null to let the next handler
-// (in the end the editor) have it: a local spec or plan path, with the viewer setting on.
-export function linkTarget(link, prefs) {
+// (in the end the editor) have it: a local .md path in a configured spec or plan folder, with the
+// viewer setting on. mod.json hands every .md link to link.js; the folders are checked here.
+export function linkTarget(link, prefs, dirs = docDirs()) {
   if (link?.kind !== "file" || typeof link.path !== "string") return null;
-  if (!SPEC_PLAN_LINK.test(link.path) || !opensInHerdr(prefs)) return null;
+  if (!docRelOf(link.path, dirs) || !opensInHerdr(prefs)) return null;
   return link.path;
 }
 

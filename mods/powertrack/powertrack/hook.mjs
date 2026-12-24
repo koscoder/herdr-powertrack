@@ -1,8 +1,14 @@
 // Reduces a Claude Code hook payload to a small event record, or null when it is not relevant.
 // Only ids, paths, skill names and PR facts are kept: never prompt text, file contents or tool arguments.
 import { ISSUE_ID } from "./parse/spec.mjs";
+import { loadSettings } from "./settings.mjs";
+import { isAbsolute, resolve as resolvePath } from "node:path";
+import { LEDGER_ROOTS, docDirs, docRelOf } from "./dirs.mjs";
 
-const SP_PATH = /\/docs\/superpowers\/(?:specs|plans)\/|\/\.superpowers\/sdd\//;
+// Any file under a ledger root counts (briefs and reports as well as progress.md).
+const inLedger = (path) => LEDGER_ROOTS.some((root) => path.includes(`/${root}/`));
+
+const SKILL_PREFIXES = ["superpowers:", "herdrpowers:"];
 const LINEAR_TOOL = /^mcp__.*linear.*__(save_issue|save_comment|get_issue)$/i;
 const PR_URL = /https:\/\/github\.com\/[^\s/]+\/[^\s/]+\/pull\/(\d+)/;
 
@@ -66,6 +72,49 @@ function prFlags(command) {
   return out;
 }
 
+// The command without heredoc bodies: their text is file content, not shell.
+function stripHeredocs(command) {
+  const lines = command.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    out.push(lines[i]);
+    const ends = [...lines[i].matchAll(/<<-?\s*(['"]?)([A-Za-z_][\w-]*)\1/g)].map((m) => m[2]);
+    for (const end of ends) {
+      while (i + 1 < lines.length && lines[i + 1].trim() !== end) i++;
+      i++; // the terminator line
+    }
+  }
+  return out.join("\n");
+}
+
+const unquote = (word) => word.replace(/^(['"])(.*)\1$/, "$2");
+
+// Files a shell command writes through `>`, `>>` or `tee`, as absolute paths. Relative paths resolve
+// against `cwd`, moved by a plain `cd <dir>` earlier in the command. Paths with variables or `~` are
+// skipped: their value is unknown here.
+function shellWrites(command, cwd) {
+  const out = [];
+  let dir = isAbsolute(cwd) ? cwd : null;
+  const add = (word) => {
+    const path = unquote(word);
+    if (!path || /[$`~*?]/.test(path) || path.startsWith("/dev/")) return;
+    if (isAbsolute(path)) out.push(path);
+    else if (dir) out.push(resolvePath(dir, path));
+  };
+  for (const segment of stripHeredocs(command).split(/&&|\|\||;|\n/)) {
+    const cd = segment.match(/^\s*cd\s+("[^"]*"|'[^']*'|\S+)\s*$/);
+    if (cd) {
+      const target = unquote(cd[1]);
+      dir = /[$`~]/.test(target) ? null : isAbsolute(target) ? target : dir && resolvePath(dir, target);
+      continue;
+    }
+    for (const m of segment.matchAll(/(?<![\d&>])>{1,2}(?![&>])\s*("[^"]*"|'[^']*'|[^\s|;&<>()]+)/g)) add(m[1]);
+    const tee = segment.match(/(?:^|\|)\s*tee\s+([^|;&<>]*)/);
+    if (tee) for (const word of tee[1].match(/"[^"]*"|'[^']*'|\S+/g) ?? []) if (!word.startsWith("-")) add(word);
+  }
+  return out;
+}
+
 // Bash output: tool_response.stdout, or the response itself when it is a string.
 function bashOutput(response) {
   if (typeof response === "string") return response;
@@ -81,20 +130,34 @@ function responseText(response) {
 function reducePreTool(name, input) {
   if (name === "Skill") {
     const skill = str(input.skill);
-    return skill.startsWith("superpowers:") ? { e: "skill", skill: skill.slice("superpowers:".length) } : null;
+    const prefix = SKILL_PREFIXES.find((p) => skill.startsWith(p));
+    return prefix ? { e: "skill", skill: skill.slice(prefix.length) } : null;
   }
   return null;
 }
 
-function reducePostTool(name, input, response) {
+// Whether a path is a spec, a plan or a ledger file. Settings are read only when needed, and a
+// broken file never throws: defaults apply.
+function tracked(path, env) {
+  if (inLedger(path)) return true;
+  let dirs;
+  try { dirs = docDirs(loadSettings(env)); } catch { dirs = docDirs({}); }
+  return docRelOf(path, dirs) !== null;
+}
+
+function reducePostTool(name, input, response, env, cwd) {
   if (name === "Write" || name === "Edit" || name === "Read") {
     const path = str(input.file_path);
-    if (!SP_PATH.test(path)) return null;
+    if (!path || !tracked(path, env)) return null;
     return { e: "file", op: name === "Read" ? "read" : "write", path };
   }
   if (name === "Bash") {
     const command = str(input.command);
-    if (!command.includes("gh pr create")) return null;
+    if (!command.includes("gh pr create")) {
+      // A doc written by the shell (a heredoc, echo or tee) counts like a Write: the last one wins.
+      const path = shellWrites(command, cwd).filter((p) => tracked(p, env)).pop();
+      return path ? { e: "file", op: "write", path } : null;
+    }
     const m = bashOutput(response).match(PR_URL);
     if (!m) return null;
     const { head, title } = prFlags(command);
@@ -130,7 +193,7 @@ export function reduceEvent(payload, env, now) {
       break;
     }
     case "PreToolUse": body = reducePreTool(name, input); break;
-    case "PostToolUse": body = reducePostTool(name, input, payload.tool_response); break;
+    case "PostToolUse": body = reducePostTool(name, input, payload.tool_response, env, str(payload.cwd)); break;
   }
   if (!body) return null;
   return {

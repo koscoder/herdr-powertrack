@@ -1,17 +1,16 @@
 // Parses an SDD ledger (progress journal of subagent-driven development).
 import { firstIssueId } from "./spec.mjs";
-
-const DOC_PLAN = /docs\/superpowers\/plans\/[^\s`'")\]]+\.md/;
+import { DEFAULT_DIRS, findDocRef } from "../dirs.mjs";
 
 // Where a record starts: a line (a bullet allowed) or a sentence. `Task 8:`, `Tasks 1-16:`,
 // the older `Task 8 review …`, or the short form `T8 …` / `T8: …`.
 const HEAD = /(?:^[ \t]*(?:[-*][ \t]+)?|[.;][ \t]+)(?:Tasks? (\d+)(?:[ \t]*[-–][ \t]*(\d+))?(?::|[ \t]+(?=review\b))|T(\d+)(?::|[ \t]+))[ \t]*/g;
 
-export function parseLedger(text) {
-  const rawPlan = text.match(/^#[ \t]+SDD ledger[ \t]+[—–-][ \t]+plan:[ \t]*(\S+)/m)?.[1] ?? null;
+export function parseLedger(text, dirs = DEFAULT_DIRS) {
+  const rawPlan = text.match(/^#[ \t]+(?:SDD|PDD) ledger[ \t]+[—–-][ \t]+plan:[ \t]*(\S+)/m)?.[1] ?? null;
   // Absolute or quoted paths are reduced to the repo-relative docs path the scan uses.
-  const plan = rawPlan === null ? null : (rawPlan.match(DOC_PLAN)?.[0] ?? rawPlan.replace(/^`|`$/g, ""));
-  const spec = text.match(/docs\/superpowers\/specs\/[^\s`'")]+\.md/)?.[0] ?? null;
+  const plan = rawPlan === null || rawPlan === "-" ? null : (findDocRef(rawPlan, dirs, "plan") ?? rawPlan.replace(/^`|`$/g, ""));
+  const spec = findDocRef(text, dirs, "spec");
   const linear = text.match(/Linear:\s*([^\n]*)/);
   const issue = linear ? firstIssueId(linear[1]) : null;
   const worktree = text.match(/Worktree:[ \t]*(.+?)[ \t]*$/m)?.[1] ?? null;

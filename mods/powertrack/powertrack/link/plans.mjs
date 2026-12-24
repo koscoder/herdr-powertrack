@@ -56,7 +56,9 @@ export function planView(plan, source, prs, laterHasData) {
     tasks,
     done,
     total,
-    worktree: source?.worktree ?? plan.worktree ?? null,
+    // A gone ledger's worktree may have been removed with it: then the folder the scan found the
+    // plan file in is the one that exists.
+    worktree: (gone ? plan.worktree ?? source.worktree : source?.worktree ?? plan.worktree) ?? null,
     branch: source?.branch ?? null,
     prs,
     state,
